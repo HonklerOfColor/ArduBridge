@@ -73,6 +73,8 @@ const PLANE_MODES: Record<number, string> = {
   22: "QAUTOTUNE",
   23: "QACRO",
   24: "THERMAL",
+  25: "LOITER_QLAND",
+  26: "AUTOLAND",
 }
 
 export function classifyVehicle(mavType: number | null): VehicleInfo {

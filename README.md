@@ -160,10 +160,9 @@ flowchart LR
 | `npm run start` | Serve the production build |
 | `npm run lint` | ESLint |
 
-Parameter docs can be rebuilt from ArduPilot metadata:
+Parameter docs can be rebuilt from the official ArduPilot Copter/Plane metadata:
 
 ```bash
-node scripts/extract-param-docs.mjs
 node scripts/build-param-docs.mjs
 ```
 

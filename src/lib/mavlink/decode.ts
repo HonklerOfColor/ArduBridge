@@ -150,7 +150,6 @@ export function decodeTelemetry(
       const p = pad(message.payload, 50)
       const lat = i32(p, 8)
       const lon = i32(p, 12)
-      const altMm = i32(p, 16)
       const eph = u16(p, 20)
       const epv = u16(p, 22)
       const vel = u16(p, 24)
@@ -165,7 +164,6 @@ export function decodeTelemetry(
         longitude: lat === 0 && lon === 0 ? null : lon / 1e7,
         gpsFixType: fixType,
         satellites: sats === 255 ? null : sats,
-        gpsAltMsl: lat === 0 && lon === 0 ? null : altMm / 1000,
         gpsSpeed: vel === 0xffff ? null : vel / 100,
         gpsCourse: cog === 0xffff ? null : cog / 100,
         gpsHdop: eph === 0xffff ? null : eph / 100,
@@ -203,12 +201,14 @@ export function decodeTelemetry(
       const p = pad(message.payload, 28)
       const lat = i32(p, 4)
       const lon = i32(p, 8)
-      const alt = i32(p, 16)
+      const altMsl = i32(p, 12)
+      const relativeAlt = i32(p, 16)
       const hdg = u16(p, 26)
       return {
         latitude: lat === 0 && lon === 0 ? null : lat / 1e7,
         longitude: lat === 0 && lon === 0 ? null : lon / 1e7,
-        altitude: alt / 1000,
+        altitude: relativeAlt / 1000,
+        gpsAltMsl: altMsl / 1000,
         ...(hdg === 65535 ? {} : { heading: hdg / 100 }),
       }
     }
@@ -256,7 +256,6 @@ export function decodeTelemetry(
       return {
         airspeed: f32(p, 0),
         groundspeed: f32(p, 4),
-        altitude: f32(p, 8),
         climb: f32(p, 12),
         heading: wrapHeading(i16(p, 16)),
         throttle: u16(p, 18),
@@ -283,6 +282,11 @@ export function decodeTelemetry(
         vibeY: f32(p, 12),
         vibeZ: f32(p, 16),
       }
+    }
+    case 245: {
+      // EXTENDED_SYS_STATE: vtol_state, landed_state (ON_GROUND=1, IN_AIR=2)
+      const p = pad(message.payload, 2)
+      return { landedState: p[1] ?? 0 }
     }
     case 11039: {
       const p = pad(message.payload, 9)

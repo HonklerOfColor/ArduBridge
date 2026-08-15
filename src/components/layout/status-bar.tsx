@@ -168,10 +168,10 @@ function StatPill({
 }) {
   return (
     <div className="flex min-w-0 items-center justify-between gap-2 rounded-md bg-white/[0.06] px-2 py-1.5">
-      <span className="text-[10px] text-white/45">{label}</span>
+      <span className="min-w-0 truncate text-[10px] text-white/45">{label}</span>
       <span
         className={cn(
-          "font-mono text-[11px] tabular-nums",
+          "shrink-0 font-mono text-[11px] whitespace-nowrap tabular-nums",
           warn ? "font-semibold text-amber-400" : "text-white/90"
         )}
       >
@@ -431,7 +431,9 @@ export function StatusBar({ className }: { className?: string }) {
         }
       >
         <Satellite className="size-3.5 shrink-0 text-white/55" />
-        <span className="font-mono text-white/80">{satellites ?? 0}</span>
+        <span className="inline-block w-[2ch] text-center font-mono text-white/80 tabular-nums">
+          {satellites ?? 0}
+        </span>
         <span className="flex flex-col items-start leading-none">
           <span
             className={cn(
@@ -474,7 +476,7 @@ export function StatusBar({ className }: { className?: string }) {
       <StatusHover
         label="Flight controller"
         content={
-          <div className="w-[220px] space-y-2.5">
+            <div className="w-[240px] space-y-2.5">
             <div className="text-center text-[10px] font-semibold tracking-[0.14em] text-white/55">
               FLIGHT CONTROLLER
             </div>
@@ -486,7 +488,7 @@ export function StatusBar({ className }: { className?: string }) {
               />
               <StatPill
                 label="MCU Temp"
-                value={mcuTemp == null ? "—" : `${mcuTemp.toFixed(1)} °C`}
+                value={mcuTemp == null ? "—" : `${mcuTemp.toFixed(1)}°C`}
                 warn={(mcuTemp ?? 0) >= 70}
               />
               <StatPill

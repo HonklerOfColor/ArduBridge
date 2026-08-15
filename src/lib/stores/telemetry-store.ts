@@ -37,6 +37,8 @@ export type TelemetrySnapshot = {
   vehicleType: number | null
   vehicleName: string
   armed: boolean
+  landedState: number | null
+  onGround: boolean
   track: [number, number][]
   pressure: number | null
   magField: number | null
@@ -98,6 +100,8 @@ const emptyTelemetry: TelemetrySnapshot = {
   vehicleType: null,
   vehicleName: "Vehicle",
   armed: false,
+  landedState: null,
+  onGround: true,
   track: [],
   pressure: null,
   magField: null,
@@ -196,6 +200,8 @@ export const useTelemetryStore = create<TelemetryState>((set, get) => ({
         rssi: 92,
         flightMode: "FBWA",
         armed: true,
+        landedState: 2,
+        onGround: false,
         track,
       })
     }, 80)

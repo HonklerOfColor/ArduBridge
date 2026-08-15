@@ -5,6 +5,7 @@ import dynamic from "next/dynamic"
 import {
   Box,
   Database,
+  House,
   TriangleAlert,
   Layers,
   Map as MapIcon,
@@ -22,6 +23,8 @@ import { MissionPanel, WpnavFirmwareSync, downloadWpl } from "@/components/missi
 import { SimBar } from "@/components/mission/sim-bar"
 import { useSimStore } from "@/lib/stores/sim-store"
 import { writeMission } from "@/lib/mavlink/mission-protocol"
+import { setFlightMode } from "@/lib/mavlink/session"
+import { flightModesFor } from "@/lib/mavlink/vehicle"
 import { homeDistance, type MapFollowMode } from "@/lib/stores/mission-store"
 import { useConnectionStore } from "@/lib/stores/connection-store"
 import { useMissionStore } from "@/lib/stores/mission-store"
@@ -70,6 +73,11 @@ export function MissionView() {
   const connected = useConnectionStore((s) => s.status === "connected")
   const latitude = useTelemetryStore((s) => s.latitude)
   const longitude = useTelemetryStore((s) => s.longitude)
+  const gpsAltMsl = useTelemetryStore((s) => s.gpsAltMsl)
+  const vehicleType = useTelemetryStore((s) => s.vehicleType)
+  const flightMode = useTelemetryStore((s) => s.flightMode)
+  const rtlMode = flightModesFor(vehicleType).find((mode) => mode.name === "RTL")
+  const rtlActive = flightMode === "RTL"
   const mapFollow = useMissionStore((s) => s.mapFollow)
   const cycleMapFollow = useMissionStore((s) => s.cycleMapFollow)
   const hasFix = latitude != null && longitude != null
@@ -104,6 +112,18 @@ export function MissionView() {
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [])
+
+  useEffect(() => {
+    if (gpsAltMsl == null || !Number.isFinite(gpsAltMsl)) return
+    const items = useMissionStore.getState().items
+    const home = items.find((item) => item.kind === "home")
+    if (!home || home.alt !== 0) return
+    useMissionStore.setState({
+      items: items.map((item) =>
+        item.id === home.id ? { ...item, alt: gpsAltMsl } : item
+      ),
+    })
+  }, [gpsAltMsl])
 
   return (
     <div className="relative h-full min-h-0 overflow-hidden bg-[#0b1220]">
@@ -228,6 +248,26 @@ export function MissionView() {
           className="grid size-11 place-items-center rounded-full bg-emerald-500 text-white shadow-lg disabled:opacity-40"
         >
           <Play className="size-5 fill-current" />
+        </button>
+        <button
+          type="button"
+          title="Return to Home"
+          disabled={!connected || rtlMode == null}
+          onClick={() => {
+            if (rtlMode == null) {
+              toast.error("RTL mode is not available for this vehicle")
+              return
+            }
+            void setFlightMode(rtlMode.customMode)
+              .then(() => toast.message("Return to Home"))
+              .catch(() => toast.error("Return to Home failed"))
+          }}
+          className={cn(
+            "grid size-11 place-items-center rounded-full text-white shadow-lg disabled:opacity-40",
+            rtlActive ? "bg-amber-400" : "bg-amber-500"
+          )}
+        >
+          <House className="size-5" />
         </button>
       </div>
 

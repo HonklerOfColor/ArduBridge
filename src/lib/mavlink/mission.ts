@@ -95,6 +95,30 @@ export function packMissionItemInt(
   return packMavlink2(73, payload)
 }
 
+/** MISSION_ITEM (float lat/lon) — reply when the FC requested msgid 40. */
+export function packMissionItem(
+  item: RawMissionItem,
+  targetSystem = 1
+): Uint8Array {
+  const payload = new Uint8Array(38)
+  payload.set(f32le(item.param1), 0)
+  payload.set(f32le(item.param2), 4)
+  payload.set(f32le(item.param3), 8)
+  payload.set(f32le(item.param4), 12)
+  payload.set(f32le(item.x / 1e7), 16)
+  payload.set(f32le(item.y / 1e7), 20)
+  payload.set(f32le(item.z), 24)
+  payload.set(u16le(item.seq), 28)
+  payload.set(u16le(item.command), 30)
+  payload[32] = targetSystem
+  payload[33] = 0
+  payload[34] = item.frame
+  payload[35] = item.current
+  payload[36] = item.autocontinue
+  payload[37] = 0
+  return packMavlink2(39, payload)
+}
+
 export function decodeMissionCount(message: MavlinkMessage): number | null {
   if (message.msgid !== 44 || message.payload.length < 2) return null
   return u16(message.payload, 0)
@@ -107,9 +131,14 @@ export function decodeMissionRequest(message: MavlinkMessage): number | null {
   return u16(message.payload, 0)
 }
 
-export function decodeMissionAck(message: MavlinkMessage): number | null {
+export function decodeMissionAck(
+  message: MavlinkMessage
+): { type: number; missionType: number } | null {
   if (message.msgid !== 47 || message.payload.length < 3) return null
-  return message.payload[2] ?? 0
+  return {
+    type: message.payload[2] ?? 0,
+    missionType: message.payload[3] ?? 0,
+  }
 }
 
 export function decodeMissionCurrent(message: MavlinkMessage): number | null {
@@ -203,13 +232,13 @@ export function toRawItems(items: MissionItem[], pois: MissionPoi[] = []): RawMi
       command: item.command,
       frame: item.frame,
       autocontinue: item.autocontinue ? 1 : 0,
-      param1: item.p1,
-      param2: item.p2,
-      param3: item.p3,
-      param4: item.p4,
-      x: Math.round((item.lat ?? 0) * 1e7),
-      y: Math.round((item.lon ?? 0) * 1e7),
-      z: item.alt,
+      param1: Number.isFinite(item.p1) ? item.p1 : 0,
+      param2: Number.isFinite(item.p2) ? item.p2 : 0,
+      param3: Number.isFinite(item.p3) ? item.p3 : 0,
+      param4: Number.isFinite(item.p4) ? item.p4 : 0,
+      x: Math.round((Number.isFinite(item.lat) ? item.lat : 0) * 1e7),
+      y: Math.round((Number.isFinite(item.lon) ? item.lon : 0) * 1e7),
+      z: Number.isFinite(item.alt) ? item.alt : 0,
     })
   }
   return raw.map((item, seq) => ({

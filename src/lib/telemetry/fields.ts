@@ -3,6 +3,7 @@ import type { TelemetrySnapshot } from "@/lib/stores/telemetry-store"
 
 export type TelemetryFieldId =
   | "altitude"
+  | "gpsAltMsl"
   | "airspeed"
   | "groundspeed"
   | "climb"
@@ -40,6 +41,7 @@ function num(value: number | null, digits = 1, unit?: string): string {
 
 export const TELEMETRY_FIELDS: TelemetryField[] = [
   { id: "altitude", label: "Altitude", format: (t) => num(t.altitude, 1, "m") },
+  { id: "gpsAltMsl", label: "GPS Alt", format: (t) => num(t.gpsAltMsl, 1, "m") },
   { id: "airspeed", label: "Airspeed", format: (t) => num(t.airspeed, 1, "m/s") },
   {
     id: "groundspeed",
@@ -116,9 +118,15 @@ export const DEFAULT_CUSTOM_SLOTS: TelemetryFieldId[] = [
   "batteryRemaining",
   "throttle",
   "heading",
+  "batteryPower",
+  "batteryCurrent",
+  "climb",
+  "rssi",
+  "airspeed",
+  "satellites",
 ]
 
-const SLOT_COUNT = 6
+const SLOT_COUNT = 12
 const STORAGE_KEY = "ardubridge.sensor-custom-fields"
 
 function normalizeSlot(id: unknown, index: number): TelemetryFieldId {

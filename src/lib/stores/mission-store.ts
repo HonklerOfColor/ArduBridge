@@ -121,6 +121,11 @@ function vehiclePoint(): LatLon | null {
   return { lat: latitude, lon: longitude }
 }
 
+export function homeAltitude(): number {
+  const alt = useTelemetryStore.getState().gpsAltMsl
+  return alt != null && Number.isFinite(alt) ? alt : 0
+}
+
 function lastSpatial(items: MissionItem[]): LatLon | null {
   for (let i = items.length - 1; i >= 0; i -= 1) {
     const item = items[i]
@@ -162,7 +167,7 @@ export const useMissionStore = create<MissionState>((set, get) => ({
       let next
       let insertAt = state.items.length
       if (!hasHome) {
-        next = makeItem("home", lat, lon, 0)
+        next = makeItem("home", lat, lon, homeAltitude())
         insertAt = 0
       } else if (!hasTakeoff && (!selected || selected.kind === "home")) {
         next = makeItem("takeoff", lat, lon, alt)
@@ -233,7 +238,7 @@ export const useMissionStore = create<MissionState>((set, get) => ({
     const first = generated[0]
     const prefix: MissionItem[] = []
     if (!home && first.lat != null && first.lon != null) {
-      prefix.push(makeItem("home", first.lat, first.lon, 0))
+      prefix.push(makeItem("home", first.lat, first.lon, homeAltitude()))
     } else if (home) {
       prefix.push(home)
     }

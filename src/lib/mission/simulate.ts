@@ -1,5 +1,6 @@
 import { haversine } from "@/lib/mission/geometry"
 import {
+  flightAltitude,
   isSpatial,
   type MissionItem,
   type MissionPoi,
@@ -203,7 +204,7 @@ export function buildSimPlan(
   const segments: SimSegment[] = []
   const home = items.find((item) => item.kind === "home" && item.lat != null && item.lon != null)
   let cursor: SimPoint | null = home
-    ? { lat: home.lat as number, lon: home.lon as number, alt: home.alt }
+    ? { lat: home.lat as number, lon: home.lon as number, alt: 0 }
     : null
   let t = 0
   let distance = 0
@@ -281,7 +282,7 @@ export function buildSimPlan(
       return
     }
     if (item.kind === "changeAlt" && cursor) {
-      pushFly({ ...cursor, alt: item.alt }, index, lookAt)
+      pushFly({ ...cursor, alt: flightAltitude(item, home) }, index, lookAt)
       return
     }
     if (item.kind === "rtl" && home?.lat != null && home.lon != null) {
@@ -301,7 +302,11 @@ export function buildSimPlan(
     }
     if (!isSpatial(item) || item.lat == null || item.lon == null) return
 
-    const point: SimPoint = { lat: item.lat, lon: item.lon, alt: item.alt }
+    const point: SimPoint = {
+      lat: item.lat,
+      lon: item.lon,
+      alt: flightAltitude(item, home),
+    }
     const radius = loiterRadius(item, settings)
     const clockwise = item.p3 >= 0
 
@@ -327,9 +332,9 @@ export function buildSimPlan(
       next.lon != null
     ) {
       const arc = cornerArc(
-        { lat: prev.lat, lon: prev.lon, alt: prev.alt },
+        { lat: prev.lat, lon: prev.lon, alt: flightAltitude(prev, home) },
         point,
-        { lat: next.lat, lon: next.lon, alt: next.alt },
+        { lat: next.lat, lon: next.lon, alt: flightAltitude(next, home) },
         settings.turnRadius
       )
       if (arc) {
@@ -451,10 +456,15 @@ export function missionTrack(
     cursor = point
   }
 
+  const home = items.find((item) => item.kind === "home")
   const spatial = items.filter(isSpatial)
   for (let i = 0; i < spatial.length; i += 1) {
     const item = spatial[i]
-    const center: SimPoint = { lat: item.lat as number, lon: item.lon as number, alt: item.alt }
+    const center: SimPoint = {
+      lat: item.lat as number,
+      lon: item.lon as number,
+      alt: flightAltitude(item, home),
+    }
     if (isLoiterKind(item.kind)) {
       const radius = loiterRadius(item, settings)
       const clockwise = item.p3 >= 0
@@ -477,9 +487,17 @@ export function missionTrack(
       isFlyThrough(next.kind)
     ) {
       const arc = cornerArc(
-        { lat: prev.lat as number, lon: prev.lon as number, alt: prev.alt },
+        {
+          lat: prev.lat as number,
+          lon: prev.lon as number,
+          alt: flightAltitude(prev, home),
+        },
         center,
-        { lat: next.lat as number, lon: next.lon as number, alt: next.alt },
+        {
+          lat: next.lat as number,
+          lon: next.lon as number,
+          alt: flightAltitude(next, home),
+        },
         settings.turnRadius
       )
       if (arc) {

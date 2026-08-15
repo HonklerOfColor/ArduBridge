@@ -36,20 +36,28 @@ function parseNumber(raw: string): number | null {
 export function ParamControl({
   name,
   fallback,
+  options: optionsOverride,
   className,
   hideLabel = false,
+  compact = false,
   label,
 }: {
   name: string
   fallback?: ParamValueOption[]
+  options?: ParamValueOption[]
   className?: string
   hideLabel?: boolean
+  compact?: boolean
   label?: string
 }) {
   const { param, value, pending, stage } = useStagedParam(name)
   const doc = getParamDoc(name)
-  const options = parseParamValues(doc?.values)
-  const list = options.length ? options : (fallback ?? [])
+  const docOptions = parseParamValues(doc?.values)
+  const list = optionsOverride?.length
+    ? optionsOverride
+    : docOptions.length
+      ? docOptions
+      : (fallback ?? [])
   const selected = value == null ? undefined : matchParamOption(value, list)
   const [forceCustom, setForceCustom] = useState(false)
   const [text, setText] = useState(value == null ? "" : formatParamValue(value))
@@ -62,11 +70,15 @@ export function ParamControl({
     if (matchParamOption(value, list)) setForceCustom(false)
   }, [value, name])
 
+  const labelClass = compact
+    ? "w-9 shrink-0 text-[11px] text-white/55"
+    : "min-w-0 flex-1 truncate text-[11px] text-white/55"
+
   if (!param) {
     return (
       <div className={cn("flex min-w-0 items-center gap-2", className)}>
         {!hideLabel && (
-          <span className="min-w-0 flex-1 truncate text-[11px] text-white/45">{title}</span>
+          <span className={cn(labelClass, "text-white/45")}>{title}</span>
         )}
         <span className="font-mono text-[11px] text-white/25">—</span>
       </div>
@@ -76,13 +88,13 @@ export function ParamControl({
   return (
     <div className={cn("flex min-w-0 items-center gap-2", className)}>
       {!hideLabel && (
-        <span className="min-w-0 flex-1 truncate text-[11px] text-white/55" title={doc?.description}>
+        <span className={labelClass} title={doc?.description}>
           {title}
           {doc?.units ? <span className="text-white/30"> ({doc.units})</span> : null}
         </span>
       )}
       {list.length > 0 ? (
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className={cn("flex items-center gap-1.5", compact ? "min-w-0 flex-1" : "shrink-0")}>
           <select
             value={custom ? CUSTOM : formatParamValue(selected?.value ?? value ?? 0)}
             onChange={(event) => {
@@ -94,7 +106,8 @@ export function ParamControl({
               stage(Number(event.target.value))
             }}
             className={cn(
-              "h-7 max-w-[220px] rounded-md border bg-[#0b0e13] px-2 font-mono text-[11px] outline-none",
+              "h-7 rounded-md border bg-[#0b0e13] px-2 font-mono text-[11px] outline-none",
+              compact ? "min-w-0 flex-1" : "max-w-[220px]",
               pending
                 ? "border-amber-400/50 text-amber-300"
                 : "border-white/10 text-sky-300"

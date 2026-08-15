@@ -1,3 +1,4 @@
+import { ATC_RAT_PARAM_NAMES, inferOnGround } from "@/lib/mavlink/autotune"
 import { decodeTelemetry } from "@/lib/mavlink/decode"
 import { handleMissionMessage, resetMissionTransfer } from "@/lib/mavlink/mission-protocol"
 import {
@@ -6,14 +7,18 @@ import {
   packHeartbeat,
   packParamRequestList,
   packParamRequestRead,
+  packParamRequestReadByName,
   packParamSet,
   packRequestDataStream,
   packSetMessageInterval,
   packSetMode,
 } from "@/lib/mavlink/pack"
+import { setParamDocVehicle } from "@/lib/mavlink/param-docs"
 import { decodeParamValue } from "@/lib/mavlink/params"
 import { mavlinkParser } from "@/lib/mavlink/parser"
+import { decodeStatusText } from "@/lib/mavlink/statustext"
 import { serialManager } from "@/lib/serial/manager"
+import { useAutotuneStore } from "@/lib/stores/useAutotuneStore"
 import { useParamStore } from "@/lib/stores/param-store"
 import { useTelemetryStore } from "@/lib/stores/telemetry-store"
 
@@ -42,6 +47,7 @@ const INTERVALS: [number, number][] = [
   [147, 1_000_000],
   [193, 200_000],
   [241, 200_000],
+  [245, 200_000],
   [11039, 1_000_000],
 ]
 
@@ -49,6 +55,17 @@ let heartbeatTimer: number | null = null
 let streamTimer: number | null = null
 let paramRetryTimer: number | null = null
 let armedSince: number | null = null
+
+function smoothAltitude(
+  previous: number | null,
+  next: number | null | undefined,
+  alpha = 0.16
+): number | undefined {
+  if (next == null || !Number.isFinite(next)) return undefined
+  if (previous == null || !Number.isFinite(previous)) return next
+  if (Math.abs(next - previous) > 80) return next
+  return previous * (1 - alpha) + next * alpha
+}
 
 async function write(frame: Uint8Array): Promise<void> {
   try {
@@ -82,6 +99,7 @@ export async function startMavlinkSession(): Promise<void> {
   streamTimer = window.setInterval(() => {
     void requestStreams()
   }, 4000)
+  await requestParamList()
 }
 
 export function stopMavlinkSession(): void {
@@ -95,6 +113,7 @@ export function stopMavlinkSession(): void {
   armedSince = null
   resetMissionTransfer()
   useParamStore.getState().reset()
+  useAutotuneStore.getState().reset()
 }
 
 function targetSystem(): number {
@@ -138,6 +157,16 @@ export async function setVehicleParam(
   type: number
 ): Promise<void> {
   await write(packParamSet(name, value, type, targetSystem()))
+}
+
+export async function requestParamByName(name: string): Promise<void> {
+  await write(packParamRequestReadByName(name, targetSystem()))
+}
+
+export async function requestRatePidParams(): Promise<void> {
+  for (const name of ATC_RAT_PARAM_NAMES) {
+    await requestParamByName(name)
+  }
 }
 
 export async function rebootFlightController(): Promise<void> {
@@ -189,8 +218,16 @@ export function ingestMavlink(chunk: Uint8Array): {
       }
     }
 
+    if (message.msgid === 253) {
+      const statusText = decodeStatusText(message)
+      if (statusText) {
+        useAutotuneStore.getState().ingestStatusText(statusText.severity, statusText.text)
+      }
+    }
+
     const patch = decodeTelemetry(message)
     if (!patch) continue
+    if (patch.vehicleType != null) setParamDocVehicle(patch.vehicleType)
 
     if (patch.armed === true && armedSince === null) armedSince = Date.now()
     if (patch.armed === false) armedSince = null
@@ -218,16 +255,37 @@ export function ingestMavlink(chunk: Uint8Array): {
 
     const voltage = patch.batteryVoltage ?? store.batteryVoltage
     const current = patch.batteryCurrent ?? store.batteryCurrent
+    const armed = patch.armed ?? store.armed
+    const altitude = patch.altitude ?? store.altitude
+    const landedState = patch.landedState ?? store.landedState
+    const onGround = inferOnGround(landedState, armed, altitude)
+    const gpsAltMsl = smoothAltitude(store.gpsAltMsl, patch.gpsAltMsl)
 
     store.apply({
       ...patch,
       sensors,
       rcChannels,
       track,
+      landedState,
+      onGround,
+      ...(gpsAltMsl !== undefined ? { gpsAltMsl } : {}),
       batteryPower:
         voltage != null && current != null ? voltage * current : store.batteryPower,
       timeInAir: armedSince === null ? 0 : (Date.now() - armedSince) / 1000,
     })
+
+    if (
+      patch.flightMode != null ||
+      patch.armed != null ||
+      patch.landedState != null ||
+      patch.altitude != null
+    ) {
+      useAutotuneStore.getState().syncFromTelemetry({
+        flightMode: patch.flightMode ?? store.flightMode,
+        armed,
+        onGround,
+      })
+    }
   }
 
   return {

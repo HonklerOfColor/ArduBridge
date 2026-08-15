@@ -217,7 +217,7 @@ export const KIND_PARAMS: Record<MissionKind, ItemParamField[]> = {
     { key: "p2", label: "Repeat", digits: 0 },
   ],
   home: [
-    { key: "alt", label: "Height", digits: 1 },
+    { key: "alt", label: "Alt AMSL", digits: 1 },
     { key: "lat", label: "Lat", digits: 7 },
     { key: "lon", label: "Lon", digits: 7 },
   ],
@@ -336,6 +336,16 @@ export function kindFromCommand(command: number, seq: number): MissionKind {
 
 export function isSpatial(item: MissionItem): boolean {
   return isSpatialKind(item.kind) && item.lat != null && item.lon != null
+}
+
+/** Height above home in meters. Home AMSL stays on the item for upload. */
+export function flightAltitude(item: MissionItem, home?: MissionItem | null): number {
+  if (item.kind === "home") return 0
+  if (item.frame === FRAME.GLOBAL) {
+    const homeAmsl = home?.kind === "home" ? home.alt : 0
+    return homeAmsl > 1 ? item.alt - homeAmsl : item.alt
+  }
+  return item.alt
 }
 
 export function commandForKind(kind: MissionKind): number {

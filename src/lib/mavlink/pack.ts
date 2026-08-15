@@ -157,6 +157,20 @@ export function packParamRequestRead(
   return packMavlink2(20, payload)
 }
 
+/** PARAM_REQUEST_READ by name (param_index = -1). */
+export function packParamRequestReadByName(
+  name: string,
+  targetSystem = 1
+): Uint8Array {
+  const payload = new Uint8Array(20)
+  payload[0] = targetSystem
+  payload[1] = 0
+  payload.set(encodeParamId(name), 2)
+  payload[18] = 0xff
+  payload[19] = 0xff
+  return packMavlink2(20, payload)
+}
+
 export function packParamSet(
   name: string,
   value: number,

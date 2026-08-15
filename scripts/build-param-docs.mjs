@@ -1,118 +1,112 @@
 import { execFileSync } from "node:child_process"
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs"
-import { join } from "node:path"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
 
-const ROOT = "/tmp/ap-param-src"
-const BASE = "https://raw.githubusercontent.com/ArduPilot/ardupilot/master"
-mkdirSync(ROOT, { recursive: true })
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..")
+const CACHE = "/tmp/ap-pdef"
+const SOURCES = {
+  copter: "https://autotest.ardupilot.org/Parameters/ArduCopter/apm.pdef.json",
+  plane: "https://autotest.ardupilot.org/Parameters/ArduPlane/apm.pdef.json",
+}
 
-function extract(text, prefix = "") {
+mkdirSync(CACHE, { recursive: true })
+
+function download(name, url) {
+  const dest = join(CACHE, `${name}.json`)
+  execFileSync("curl", ["-fsSL", url, "-o", dest], { stdio: "pipe" })
+  return JSON.parse(readFileSync(dest, "utf8"))
+}
+
+function flatten(pdef) {
   const docs = {}
-  const groups = []
-  const lines = text.split(/\r?\n/)
-  let block = []
-
-  const flush = () => {
-    if (!block.length) return
-    const joined = block.join("\n")
-    const param = joined.match(/@Param:\s*(\S+)/)
-    const group = joined.match(/@Group:\s*(\S*)/)
-    const path = joined.match(/@Path:\s*(.+)/)
-    const display = joined.match(/@DisplayName:\s*(.+)/)
-    const description = joined.match(/@Description:\s*([\s\S]*?)(?=\n\s*\/\/\s*@|\n\s*$)/)
-    const range = joined.match(/@Range:\s*(.+)/)
-    const units = joined.match(/@Units:\s*(.+)/)
-    const values = joined.match(/@Values:\s*(.+)/)
-    if (param?.[1]) {
-      const name = `${prefix}${param[1]}`
-      const desc = (description?.[1] ?? "")
-        .replace(/^\s*\/\/\s*/gm, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-      if (name && desc) {
-        docs[name] = {
-          displayName: display?.[1]?.trim() || name,
-          description: desc,
-          range: range?.[1]?.trim() || "",
-          units: units?.[1]?.trim() || "",
-          values: values?.[1]?.trim() || "",
-        }
-      }
+  for (const group of Object.values(pdef)) {
+    if (!group || typeof group !== "object") continue
+    for (const [name, meta] of Object.entries(group)) {
+      if (!meta || typeof meta !== "object" || !meta.Description) continue
+      docs[name] = meta
     }
-    if (group && path) {
-      const g = (group[1] ?? "").replace(/^\/\/$/, "")
-      groups.push({ prefix: `${prefix}${g}`, path: path[1].trim() })
-    }
-    block = []
   }
-
-  for (const line of lines) {
-    const isComment = /^\s*\/\//.test(line)
-    if (isComment && (block.length || /@(Param|Group|Path|DisplayName|Description|Range|Units|Values|Bitmask):/.test(line))) {
-      block.push(line)
-      continue
-    }
-    flush()
-  }
-  flush()
-  return { docs, groups }
+  return docs
 }
 
-function resolvePath(path, fromDir) {
-  const first = path.split(",")[0].trim()
-  if (first.startsWith("../libraries/")) return first.replace("../", "")
-  if (first.startsWith("libraries/")) return first
-  if (fromDir.includes("libraries/")) {
-    const base = fromDir.split("/").slice(0, -1).join("/")
-    return join(base, first).replace(/^\//, "")
-  }
-  return `ArduPlane/${first}`
+function sortNumericKeys(keys) {
+  return [...keys].sort((a, b) => {
+    const na = Number(a)
+    const nb = Number(b)
+    if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb
+    return String(a).localeCompare(String(b))
+  })
 }
 
-function download(rel) {
-  const dest = join(ROOT, rel.replaceAll("/", "__"))
-  if (existsSync(dest)) return dest
-  const url = `${BASE}/${rel}`
+function joinMap(map) {
+  return sortNumericKeys(Object.keys(map))
+    .map((key) => `${key}:${map[key]}`)
+    .join(",")
+}
+
+function compact(meta) {
+  const description = String(meta.Description ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+  const item = { d: description }
+  const displayName = String(meta.DisplayName ?? "").trim()
+  if (displayName) item.n = displayName
+  const range = meta.Range
+  if (range && range.low != null && range.high != null) {
+    item.r = `${range.low} ${range.high}`
+  }
+  if (meta.Units) item.u = String(meta.Units)
+  if (meta.Values && typeof meta.Values === "object") {
+    item.v = joinMap(meta.Values)
+  } else if (meta.Bitmask && typeof meta.Bitmask === "object") {
+    item.d = `${item.d} Bitmask: ${joinMap(meta.Bitmask)}`.trim()
+  }
+  return item
+}
+
+function compactAll(docs) {
+  return Object.fromEntries(
+    Object.entries(docs)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, meta]) => [name, compact(meta)])
+  )
+}
+
+const copter = compactAll(flatten(download("copter", SOURCES.copter)))
+const planeAll = compactAll(flatten(download("plane", SOURCES.plane)))
+const plane = {}
+for (const [name, item] of Object.entries(planeAll)) {
+  const shared = copter[name]
+  if (!shared || JSON.stringify(shared) !== JSON.stringify(item)) {
+    plane[name] = item
+  }
+}
+
+function loadLegacy() {
   try {
-    execFileSync("curl", ["-fsSL", url, "-o", dest], { stdio: "pipe" })
-    return dest
-  } catch {
-    return null
-  }
-}
-
-const start = readFileSync(
-  "/Users/andreas/.cursor/projects/Users-andreas-Documents-Coding-Arduplane-ArduBridge/agent-tools/3f5965b6-3a00-4121-acba-167f5017493c.txt",
-  "utf8"
-)
-
-const merged = {}
-const queue = [{ prefix: "", path: "ArduPlane/Parameters.cpp", text: start, depth: 0 }]
-const seen = new Set()
-
-while (queue.length) {
-  const item = queue.shift()
-  const parsed = extract(item.text, item.prefix)
-  Object.assign(merged, parsed.docs)
-  if (item.depth >= 2) continue
-  for (const group of parsed.groups) {
-    const rel = resolvePath(group.path, item.path)
-    const key = `${group.prefix}|${rel}`
-    if (seen.has(key) || rel.includes("SITL") || rel.endsWith("Parameters.cpp")) continue
-    seen.add(key)
-    const file = download(rel)
-    if (!file) continue
-    queue.push({
-      prefix: group.prefix,
-      path: rel,
-      text: readFileSync(file, "utf8"),
-      depth: item.depth + 1,
+    const prev = execFileSync("git", ["show", "HEAD:src/lib/mavlink/param-docs.json"], {
+      encoding: "utf8",
+      cwd: ROOT,
+      maxBuffer: 16 * 1024 * 1024,
     })
+    const parsed = JSON.parse(prev)
+    if (parsed.copter) return { ...parsed.plane, ...parsed.copter }
+    return parsed
+  } catch {
+    return {}
   }
 }
 
-const out = join(
-  "/Users/andreas/Documents/_Coding/Arduplane/ArduBridge/src/lib/mavlink/param-docs.json"
+let legacyAdded = 0
+for (const [name, item] of Object.entries(loadLegacy())) {
+  if (!item?.d || copter[name] || plane[name]) continue
+  copter[name] = item
+  legacyAdded += 1
+}
+
+const out = join(ROOT, "src/lib/mavlink/param-docs.json")
+writeFileSync(out, JSON.stringify({ copter, plane }))
+console.log(
+  `wrote ${Object.keys(copter).length} copter docs, ${Object.keys(plane).length} plane overrides, ${legacyAdded} legacy names -> ${out}`
 )
-writeFileSync(out, JSON.stringify(merged))
-console.log(`wrote ${Object.keys(merged).length} docs`)

@@ -267,9 +267,11 @@ function makeCompassLabel(text: string, color: string): THREE.Sprite {
   return sprite
 }
 
+const COMPASS_RADIUS = 1.18
+
 export function createCompassRose(): THREE.Group {
   const group = new THREE.Group()
-  const radius = 1.48
+  const radius = COMPASS_RADIUS
 
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(radius - 0.03, radius + 0.03, 80),
@@ -333,9 +335,9 @@ export function createCompassRose(): THREE.Group {
     const sprite = makeCompassLabel(text, color)
     const rad = THREE.MathUtils.degToRad(deg)
     sprite.position.set(
-      Math.sin(rad) * (radius + 0.24),
+      Math.sin(rad) * (radius + 0.16),
       0.2,
-      Math.cos(rad) * (radius + 0.24)
+      Math.cos(rad) * (radius + 0.16)
     )
     group.add(sprite)
   }
@@ -345,7 +347,7 @@ export function createCompassRose(): THREE.Group {
 
 export function createHeadingMarker(): THREE.Group {
   const group = new THREE.Group()
-  const radius = 1.48
+  const radius = COMPASS_RADIUS
 
   const line = new THREE.Mesh(
     new THREE.BoxGeometry(0.018, 0.006, radius - 0.08),

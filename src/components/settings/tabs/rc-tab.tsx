@@ -6,18 +6,53 @@ import { Button } from "@/components/ui/button"
 import { ParamControl, useStagedParam } from "@/components/settings/param-control"
 import { SettingsCard } from "@/components/settings/settings-card"
 import { FLTMODE_PWM } from "@/lib/settings/options"
-import { flightModesFor } from "@/lib/mavlink/vehicle"
+import { classifyVehicle, flightModesFor } from "@/lib/mavlink/vehicle"
 import { useParamStore } from "@/lib/stores/param-store"
 import { useTelemetryStore } from "@/lib/stores/telemetry-store"
 import { cn } from "@/lib/utils"
 
 const CHANNEL_NAMES = ["Roll", "Pitch", "Thr", "Yaw"]
 
+function activeFlightModeSlot(
+  rc: (number | null)[],
+  modeChannel: number | null,
+  customMode: number | null,
+  assignedModes: (number | null)[]
+): number | null {
+  const channel = modeChannel != null && modeChannel >= 1 ? Math.round(modeChannel) : null
+  const pwm = channel != null ? (rc[channel - 1] ?? null) : null
+  if (pwm != null) {
+    const byPwm = FLTMODE_PWM.findIndex((range) => pwm >= range.min && pwm <= range.max)
+    if (byPwm >= 0) return byPwm
+  }
+  if (customMode == null) return null
+  const byMode = assignedModes.findIndex((value) => value === customMode)
+  return byMode >= 0 ? byMode : null
+}
+
 export function RcTab() {
   const rc = useTelemetryStore((s) => s.rcChannels)
   const flightMode = useTelemetryStore((s) => s.flightMode)
+  const customMode = useTelemetryStore((s) => s.customMode)
   const vehicleType = useTelemetryStore((s) => s.vehicleType)
   const reversePitch = useStagedParam("RC2_REVERSED")
+  const modeChannel = useStagedParam("FLTMODE_CH")
+  const fltmode1 = useStagedParam("FLTMODE1")
+  const fltmode2 = useStagedParam("FLTMODE2")
+  const fltmode3 = useStagedParam("FLTMODE3")
+  const fltmode4 = useStagedParam("FLTMODE4")
+  const fltmode5 = useStagedParam("FLTMODE5")
+  const fltmode6 = useStagedParam("FLTMODE6")
+  const simpleModes = useStagedParam("SIMPLE")
+  const superSimpleModes = useStagedParam("SUPER_SIMPLE")
+  const activeSlot = activeFlightModeSlot(rc, modeChannel.value, customMode, [
+    fltmode1.value,
+    fltmode2.value,
+    fltmode3.value,
+    fltmode4.value,
+    fltmode5.value,
+    fltmode6.value,
+  ])
   const [calibrating, setCalibrating] = useState(false)
   const extremes = useRef<{ min: number; max: number }[]>([])
 
@@ -58,10 +93,20 @@ export function RcTab() {
     toast.success("Calibration staged · review with Write Params")
   }
 
+  const showSimpleModes = classifyVehicle(vehicleType).class === "copter"
   const modes = flightModesFor(vehicleType).map((mode) => ({
     value: mode.customMode,
     label: mode.name,
   }))
+
+  const toggleModeBit = (
+    param: ReturnType<typeof useStagedParam>,
+    bit: number
+  ) => {
+    const current = Math.round(param.value ?? 0)
+    const on = (current & (1 << bit)) !== 0
+    param.stage(on ? current & ~(1 << bit) : current | (1 << bit))
+  }
 
   return (
     <div className="space-y-3">
@@ -121,24 +166,69 @@ export function RcTab() {
         }
       >
         <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-          {FLTMODE_PWM.map((range, i) => (
-            <div key={i} className="rounded-md border border-white/8 bg-black/20 p-2.5">
-              <div className="mb-2 flex items-center justify-between text-[11px]">
-                <span className="font-semibold text-white/70">Mode {i + 1}</span>
-                <span className="font-mono text-white/35">
-                  {range.min}-{range.max}
-                </span>
+          {FLTMODE_PWM.map((range, i) => {
+            const active = activeSlot === i
+            return (
+              <div
+                key={i}
+                className={cn(
+                  "rounded-md border bg-black/20 p-2.5 transition-[border-color,box-shadow,background-color] duration-200",
+                  active
+                    ? "border-sky-400 bg-sky-500/10 shadow-[0_0_18px_rgba(56,189,246,0.55)]"
+                    : "border-white/8"
+                )}
+              >
+                <div className="mb-2 flex items-center justify-between text-[11px]">
+                  <span
+                    className={cn(
+                      "font-semibold",
+                      active ? "text-sky-200" : "text-white/70"
+                    )}
+                  >
+                    Mode {i + 1}
+                  </span>
+                  <span className="font-mono text-white/35">
+                    {range.min}-{range.max}
+                  </span>
+                </div>
+                <ParamControl name={`FLTMODE${i + 1}`} hideLabel options={modes} />
+                {showSimpleModes && (
+                  <div className="mt-2 flex items-center gap-3 text-[10px] text-white/50">
+                    <label className="flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={((simpleModes.value ?? 0) & (1 << i)) !== 0}
+                        disabled={!simpleModes.param}
+                        onChange={() => toggleModeBit(simpleModes, i)}
+                      />
+                      Simple
+                    </label>
+                    <label className="flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={((superSimpleModes.value ?? 0) & (1 << i)) !== 0}
+                        disabled={!superSimpleModes.param}
+                        onChange={() => toggleModeBit(superSimpleModes, i)}
+                      />
+                      Super Simple
+                    </label>
+                  </div>
+                )}
               </div>
-              <ParamControl name={`FLTMODE${i + 1}`} hideLabel fallback={modes} />
-            </div>
-          ))}
+            )
+          })}
         </div>
       </SettingsCard>
 
       <SettingsCard title="RC Channel Functions">
-        <div className="grid gap-2 md:grid-cols-2">
+        <div className="grid max-w-3xl grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
           {Array.from({ length: 8 }, (_, i) => (
-            <ParamControl key={i} name={`RC${i + 5}_OPTION`} label={`RC${i + 5}`} />
+            <ParamControl
+              key={i}
+              name={`RC${i + 5}_OPTION`}
+              label={`RC${i + 5}`}
+              compact
+            />
           ))}
         </div>
       </SettingsCard>

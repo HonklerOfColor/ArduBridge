@@ -31,19 +31,17 @@ export function VehicleScene() {
     const scene = new THREE.Scene()
     scene.background = new THREE.Color(0x0c1118)
 
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 40)
-    camera.position.set(2.7, 2.35, 2.9)
-    camera.lookAt(0, 0.12, 0)
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 40)
+    camera.position.set(3.15, 3.35, 3.35)
+    camera.lookAt(0, 0.1, 0)
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    renderer.shadowMap.enabled = true
     host.appendChild(renderer.domElement)
 
     scene.add(new THREE.AmbientLight(0x9db4c8, 0.7))
     const key = new THREE.DirectionalLight(0xffffff, 1.15)
     key.position.set(3, 5, 2)
-    key.castShadow = true
     scene.add(key)
     const fill = new THREE.DirectionalLight(0x7dd3fc, 0.4)
     fill.position.set(-3, 2, -2)
@@ -51,23 +49,6 @@ export function VehicleScene() {
     const rim = new THREE.DirectionalLight(0xffffff, 0.45)
     rim.position.set(0, 1.2, -4)
     scene.add(rim)
-
-    const grid = new THREE.GridHelper(8, 24, 0x1e3a4c, 0x15202b)
-    grid.position.y = 0
-    scene.add(grid)
-
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(8, 8),
-      new THREE.MeshStandardMaterial({
-        color: 0x0b1220,
-        metalness: 0.1,
-        roughness: 0.9,
-      })
-    )
-    ground.rotation.x = -Math.PI / 2
-    ground.position.y = -0.001
-    ground.receiveShadow = true
-    scene.add(ground)
 
     const compass = createCompassRose()
     scene.add(compass)

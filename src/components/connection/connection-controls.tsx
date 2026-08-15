@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import { AUTO_BAUD, BAUDRATES } from "@/lib/constants"
 import { webSerialHint } from "@/lib/serial/manager"
 import { useConnectionStore } from "@/lib/stores/connection-store"
+import { useParamStore } from "@/lib/stores/param-store"
 import { cn } from "@/lib/utils"
 
 export function ConnectionControls({
@@ -21,8 +22,18 @@ export function ConnectionControls({
   const connectWithPort = useConnectionStore((s) => s.connectWithPort)
   const disconnect = useConnectionStore((s) => s.disconnect)
 
+  const paramStatus = useParamStore((s) => s.status)
+  const expectedCount = useParamStore((s) => s.expectedCount)
+  const loadedCount = useParamStore((s) => Object.keys(s.params).length)
+
   const connected = status === "connected"
   const connecting = status === "connecting"
+  const loadingParams = connected && paramStatus !== "ready"
+  const countWidth = Math.max(String(expectedCount || 0).length, 4)
+  const loadingLabel =
+    expectedCount > 0
+      ? `Loading ${String(loadedCount).padStart(countWidth, "\u2007")}/${expectedCount}`
+      : "Loading"
 
   async function handleConnect(event: MouseEvent<HTMLButtonElement>) {
     event.preventDefault()
@@ -80,17 +91,29 @@ export function ConnectionControls({
         ))}
       </select>
 
-      {connected ? (
+      {connected && !loadingParams ? (
         <button
           type="button"
           onClick={() => void disconnect()}
           className={cn(
-            "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-destructive/20 px-2.5 text-sm font-medium text-destructive outline-none hover:bg-destructive/30 focus-visible:ring-3 focus-visible:ring-destructive/40",
+            "inline-flex h-8 min-w-[13rem] items-center justify-center gap-1.5 rounded-lg bg-destructive/20 px-2.5 text-sm font-medium text-destructive outline-none hover:bg-destructive/30 focus-visible:ring-3 focus-visible:ring-destructive/40",
             compact && "h-7 text-[0.8rem]"
           )}
         >
           <Unplug className="size-3.5" />
           Disconnect
+        </button>
+      ) : connected && loadingParams ? (
+        <button
+          type="button"
+          onClick={() => void disconnect()}
+          className={cn(
+            "inline-flex h-8 min-w-[13rem] items-center justify-center gap-1.5 rounded-lg bg-amber-400/15 px-2.5 font-mono text-sm font-medium text-amber-200 tabular-nums outline-none hover:bg-amber-400/25 focus-visible:ring-3 focus-visible:ring-amber-400/40",
+            compact && "h-7 text-[0.8rem]"
+          )}
+        >
+          <Loader2 className="size-3.5 animate-spin" />
+          {loadingLabel}
         </button>
       ) : (
         <button
@@ -98,7 +121,7 @@ export function ConnectionControls({
           onClick={(event) => void handleConnect(event)}
           disabled={connecting}
           className={cn(
-            "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-primary px-2.5 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
+            "inline-flex h-8 min-w-[13rem] items-center justify-center gap-1.5 rounded-lg bg-primary px-2.5 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
             compact && "h-7 text-[0.8rem]"
           )}
         >

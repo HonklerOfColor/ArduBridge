@@ -45,15 +45,18 @@ export function WriteParamsBar() {
     const changes = useParamStore.getState().pendingChanges()
     if (!changes.length) return
     setWriting(true)
+    const written: string[] = []
     try {
       for (const change of changes) {
         await setVehicleParam(change.name, change.newValue, change.type)
+        written.push(change.name)
       }
-      toast.success(`Wrote ${changes.length} parameters`)
+      toast.success(`Wrote ${written.length} parameters`)
       setConfirmOpen(false)
     } catch {
       toast.error("Could not write parameters")
     } finally {
+      if (written.length) useParamStore.getState().acceptWritten(written)
       setWriting(false)
     }
   }

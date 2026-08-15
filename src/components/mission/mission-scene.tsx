@@ -21,7 +21,7 @@ import {
 import { classifyVehicle } from "@/lib/mavlink/vehicle"
 import { generateSurvey } from "@/lib/mission/geometry"
 import { loiterCircle, missionTrack } from "@/lib/mission/simulate"
-import { FRAME, isSpatial, type MissionItem } from "@/lib/mission/types"
+import { FRAME, flightAltitude, isSpatial, type MissionItem } from "@/lib/mission/types"
 import { useMissionStore } from "@/lib/stores/mission-store"
 import { useSimStore } from "@/lib/stores/sim-store"
 import { useTelemetryStore } from "@/lib/stores/telemetry-store"
@@ -106,14 +106,10 @@ function buildCraft() {
   return createCopterModel(info.rotors || 4)
 }
 
-function waypointY(item: MissionItem, groundY: number, homeElev: number) {
-  if (item.kind === "home") {
-    if (item.frame === FRAME.GLOBAL && item.alt > 1) return item.alt - homeElev
-    return groundY
-  }
+function waypointY(item: MissionItem, groundY: number, home: MissionItem | null) {
+  if (item.kind === "home") return groundY
   if (item.frame === FRAME.TERRAIN) return groundY + item.alt
-  if (item.frame === FRAME.GLOBAL) return item.alt - homeElev
-  return item.alt
+  return flightAltitude(item, home)
 }
 
 /** Scene frame: x = east, z = south (−north) so a south-side camera keeps east on the right. */
@@ -358,14 +354,16 @@ export function MissionScene() {
       const state = useMissionStore.getState()
       const telem = useTelemetryStore.getState()
       origin = resolveOrigin(state.items, telem.latitude, telem.longitude)
-      const homeElev = terrain?.homeElev ?? 0
+      const home =
+        state.items.find((item) => item.kind === "home" && item.lat != null && item.lon != null) ??
+        null
       const spatial = state.items.filter(isSpatial)
       const points = spatial.map((item) => {
         const pos = toScene(item.lat as number, item.lon as number, 0, origin)
         const gY = groundY(pos.x, pos.z)
         return {
           item,
-          pos: { x: pos.x, y: waypointY(item, gY, homeElev), z: pos.z },
+          pos: { x: pos.x, y: waypointY(item, gY, home), z: pos.z },
           groundY: gY,
           index: state.items.indexOf(item),
         }
@@ -494,7 +492,7 @@ export function MissionScene() {
             : point.item.kind === "takeoff"
               ? "T"
               : String(point.index)
-        const label = makeLabel(`${letter}  ${point.item.alt.toFixed(0)} m`)
+        const label = makeLabel(`${letter}  ${flightAltitude(point.item, home).toFixed(0)} m`)
         label.position.set(point.pos.x, top + 5, point.pos.z)
         content.add(label)
 

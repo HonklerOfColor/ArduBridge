@@ -5,6 +5,7 @@ import { FrameTab } from "@/components/settings/tabs/frame-tab"
 import { MotorsTab } from "@/components/settings/tabs/motors-tab"
 import { RcTab } from "@/components/settings/tabs/rc-tab"
 import { PortsTab } from "@/components/settings/tabs/ports-tab"
+import { AutotuneTab } from "@/components/settings/tabs/autotune-tab"
 import { PidTab } from "@/components/settings/tabs/pid-tab"
 import { OsdTab } from "@/components/settings/tabs/osd-tab"
 import { EkfTab } from "@/components/settings/tabs/ekf-tab"
@@ -20,6 +21,7 @@ const TABS = [
   { id: "motors", label: "Motors" },
   { id: "rc", label: "RC Input" },
   { id: "ports", label: "Ports" },
+  { id: "autotune", label: "Autotune" },
   { id: "pid", label: "PID Tuning" },
   { id: "osd", label: "OSD" },
   { id: "ekf", label: "EKF" },
@@ -78,6 +80,7 @@ export function SettingsView() {
         {tab === "motors" && <MotorsTab />}
         {tab === "rc" && <RcTab />}
         {tab === "ports" && <PortsTab />}
+        {tab === "autotune" && <AutotuneTab />}
         {tab === "pid" && <PidTab />}
         {tab === "osd" && <OsdTab />}
         {tab === "ekf" && <EkfTab />}

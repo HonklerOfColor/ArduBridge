@@ -1,6 +1,7 @@
 "use client"
 
 import { useTelemetryStore } from "@/lib/stores/telemetry-store"
+import { cn } from "@/lib/utils"
 
 const PX_PER_DEG = 2.8
 const TAPE_SPAN = 90
@@ -28,7 +29,7 @@ export function AttitudeIndicator() {
   const pitch = useTelemetryStore((s) => s.pitch)
   const heading = useTelemetryStore((s) => s.heading)
   const altitude = useTelemetryStore((s) => s.altitude)
-  const climb = useTelemetryStore((s) => s.climb)
+  const groundspeed = useTelemetryStore((s) => s.groundspeed)
 
   const pitchOffset = Math.max(-40, Math.min(40, pitch)) * 2.4
 
@@ -44,8 +45,8 @@ export function AttitudeIndicator() {
             <stop offset="100%" stopColor="#1a5fad" />
           </linearGradient>
           <linearGradient id="ai-ground" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1b2a3d" />
-            <stop offset="100%" stopColor="#070d14" />
+            <stop offset="0%" stopColor="#4a7a32" />
+            <stop offset="100%" stopColor="#1d3a16" />
           </linearGradient>
         </defs>
 
@@ -98,18 +99,12 @@ export function AttitudeIndicator() {
       </svg>
 
       <HeadingTape heading={heading} />
+      <SpeedTape value={groundspeed} />
+      <AltitudeTape value={altitude} />
 
-      <div className="pointer-events-none absolute top-11 left-2 font-mono text-[11px] text-white/80">
-        {altitude === null ? "— m" : `${altitude.toFixed(1)} m`}
-      </div>
-      <div className="pointer-events-none absolute top-11 right-2 font-mono text-[11px] text-white/80">
-        {climb === null ? "— m/s" : `${climb.toFixed(1)} m/s`}
-      </div>
-      <div className="pointer-events-none absolute bottom-2 left-2 font-mono text-[11px] text-white/75">
-        R {roll.toFixed(1)}°
-      </div>
-      <div className="pointer-events-none absolute right-2 bottom-2 font-mono text-[11px] text-white/75">
-        P {pitch.toFixed(1)}°
+      <div className="pointer-events-none absolute bottom-1.5 left-1/2 z-10 flex -translate-x-1/2 gap-3 font-mono text-[10px] text-white/80">
+        <span className="w-[7ch] text-center tabular-nums">R {roll.toFixed(1)}°</span>
+        <span className="w-[7ch] text-center tabular-nums">P {pitch.toFixed(1)}°</span>
       </div>
     </div>
   )
@@ -123,7 +118,7 @@ function HeadingTape({ heading }: { heading: number }) {
   )
 
   return (
-    <div className="absolute inset-x-0 top-0 z-10 h-9 overflow-hidden bg-[#6aaee0]/92 shadow-[inset_0_-1px_0_rgba(0,0,0,0.25)]">
+    <div className="absolute inset-x-0 top-0 z-20 h-9 overflow-hidden bg-[#6aaee0]/92 shadow-[inset_0_-1px_0_rgba(0,0,0,0.25)]">
       {marks.map((deg, index) => {
         const x = headingOffset(deg, hdg)
         const labeled = deg % 15 === 0
@@ -162,9 +157,112 @@ function HeadingTape({ heading }: { heading: number }) {
 
       <div className="absolute top-0 left-1/2 z-20 flex h-full w-9 -translate-x-1/2 flex-col items-center justify-center bg-white shadow-[0_0_0_1px_rgba(15,23,42,0.25)]">
         <div className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-slate-400/70" />
-        <span className="relative font-mono text-[12px] leading-none font-semibold text-slate-900">
+        <span className="relative w-[3ch] text-center font-mono text-[12px] leading-none font-semibold text-slate-900 tabular-nums">
           {Math.round(hdg)}
         </span>
+      </div>
+    </div>
+  )
+}
+
+function SpeedTape({ value }: { value: number | null }) {
+  return (
+    <VerticalTape
+      side="left"
+      label="GS"
+      unit="m/s"
+      value={value}
+      step={2}
+      pxPerUnit={8}
+      digits={1}
+      widthCh={5}
+    />
+  )
+}
+
+function AltitudeTape({ value }: { value: number | null }) {
+  return (
+    <VerticalTape
+      side="right"
+      label="ALT"
+      unit="m"
+      value={value}
+      step={5}
+      pxPerUnit={3.2}
+      digits={1}
+      widthCh={6}
+    />
+  )
+}
+
+function VerticalTape({
+  side,
+  label,
+  unit,
+  value,
+  step,
+  pxPerUnit,
+  digits,
+  widthCh,
+}: {
+  side: "left" | "right"
+  label: string
+  unit: string
+  value: number | null
+  step: number
+  pxPerUnit: number
+  digits: number
+  widthCh: number
+}) {
+  const shown = value == null || !Number.isFinite(value) ? 0 : value
+  const center = Math.round(shown / step) * step
+  const marks = Array.from({ length: 17 }, (_, i) => center + (i - 8) * step)
+
+  return (
+    <div
+      className={cn(
+        "pointer-events-none absolute top-9 bottom-6 z-10 w-[4.25rem]",
+        side === "left" ? "left-0" : "right-0"
+      )}
+    >
+      <div className="relative h-full overflow-hidden bg-black/45">
+        {marks.map((mark) => (
+          <div
+            key={mark}
+            className={cn(
+              "absolute flex w-full -translate-y-1/2 items-center",
+              side === "left" ? "justify-end pr-1.5" : "justify-start pl-1.5"
+            )}
+            style={{ top: `calc(50% + ${(shown - mark) * pxPerUnit}px)` }}
+          >
+            <span className="font-mono text-[10px] text-white/80 tabular-nums">
+              {mark.toFixed(0)}
+            </span>
+            <span
+              className={cn(
+                "h-px bg-white/50",
+                side === "left" ? "ml-1 w-2" : "order-first mr-1 w-2"
+              )}
+            />
+          </div>
+        ))}
+
+        <div
+          className={cn(
+            "absolute top-1/2 z-20 flex h-7 -translate-y-1/2 items-center bg-white shadow-[0_0_0_1px_rgba(15,23,42,0.3)]",
+            side === "left" ? "right-0 rounded-l-sm" : "left-0 rounded-r-sm"
+          )}
+        >
+          <span
+            className="px-1.5 text-center font-mono text-[12px] leading-none font-semibold text-slate-900 tabular-nums"
+            style={{ width: `${widthCh}ch` }}
+          >
+            {shown.toFixed(digits)}
+          </span>
+        </div>
+      </div>
+      <div className="mt-0.5 text-center font-mono text-[9px] tracking-wide text-white/70 uppercase">
+        {label} {unit}
       </div>
     </div>
   )

@@ -1,4 +1,5 @@
 import raw from "@/lib/mavlink/param-docs.json"
+import { classifyVehicle } from "@/lib/mavlink/vehicle"
 
 type RawDoc = {
   d: string
@@ -6,6 +7,11 @@ type RawDoc = {
   r?: string
   u?: string
   v?: string
+}
+
+type RawPack = {
+  copter: Record<string, RawDoc>
+  plane: Record<string, RawDoc>
 }
 
 export type ParamDoc = {
@@ -21,10 +27,25 @@ export type ParamValueOption = {
   label: string
 }
 
-const docs = raw as Record<string, RawDoc>
+const pack = raw as RawPack
+let mavType: number | null = null
+
+export function setParamDocVehicle(nextType: number | null): void {
+  mavType = nextType
+}
+
+function prefersPlaneDocs(): boolean {
+  const vehicleClass = classifyVehicle(mavType).class
+  return vehicleClass === "plane" || vehicleClass === "vtol"
+}
+
+function rawDoc(name: string): RawDoc | undefined {
+  if (prefersPlaneDocs()) return pack.plane[name] ?? pack.copter[name]
+  return pack.copter[name] ?? pack.plane[name]
+}
 
 export function getParamDoc(name: string): ParamDoc | undefined {
-  const item = docs[name]
+  const item = rawDoc(name)
   if (!item) return undefined
   return {
     displayName: item.n ?? name,
@@ -33,6 +54,10 @@ export function getParamDoc(name: string): ParamDoc | undefined {
     units: item.u,
     values: item.v,
   }
+}
+
+export function paramDocNames(): string[] {
+  return Object.keys(prefersPlaneDocs() ? { ...pack.copter, ...pack.plane } : pack.copter)
 }
 
 export function parseParamValues(raw?: string): ParamValueOption[] {

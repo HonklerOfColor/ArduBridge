@@ -27,6 +27,7 @@ type ParamState = {
   setOnlyChanged: (onlyChanged: boolean) => void
   setDraft: (name: string, value: number) => void
   clearDrafts: () => void
+  acceptWritten: (names: string[]) => void
   pendingChanges: () => ParamChange[]
   startDownload: () => void
   reset: () => void
@@ -64,6 +65,22 @@ export const useParamStore = create<ParamState>((set, get) => ({
     }),
 
   clearDrafts: () => set({ drafts: {} }),
+
+  acceptWritten: (names) =>
+    set((state) => {
+      if (!names.length) return state
+      const params = { ...state.params }
+      const drafts = { ...state.drafts }
+      for (const name of names) {
+        const draft = drafts[name]
+        const current = params[name]
+        if (current && draft != null) {
+          params[name] = { ...current, value: draft }
+        }
+        delete drafts[name]
+      }
+      return { params, drafts }
+    }),
 
   pendingChanges: () => {
     const { params, drafts } = get()

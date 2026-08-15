@@ -1,7 +1,4 @@
-import raw from "@/lib/mavlink/param-docs.json"
-import { getParamDoc } from "@/lib/mavlink/param-docs"
-
-const docs = raw as Record<string, { d?: string; n?: string }>
+import { getParamDoc, paramDocNames } from "@/lib/mavlink/param-docs"
 
 export type OsdItem = {
   key: string
@@ -198,7 +195,7 @@ function itemFromKey(key: string): OsdItem {
 
 function keysFromDocs(): string[] {
   const keys: string[] = []
-  for (const name of Object.keys(docs)) {
+  for (const name of paramDocNames()) {
     const match = name.match(/^OSD1_(.+)_EN$/)
     if (match?.[1]) keys.push(match[1])
   }
