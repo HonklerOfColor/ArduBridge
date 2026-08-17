@@ -179,7 +179,9 @@ docker compose up -d --build
 
 Or add the template `deploy/unraid/ArduBridge.xml` in Docker. The container bind-mounts that folder as `/app`, installs dependencies, and rebuilds only when source is newer. Restart **ArduBridge** after a sync so a new build can run.
 
-Open `http://TOWER:3000`. Web Serial only works in a [secure context](https://developer.mozilla.org/en-US/docs/Web/API/Web_Serial_API) (HTTPS or localhost). For USB from another PC, put the UI behind Nginx Proxy Manager / SWAG with HTTPS.
+The UI is published on the Unraid LAN address **`http://192.168.1.1:3000`** (other devices on the network can open that URL). Web Serial only works in a [secure context](https://developer.mozilla.org/en-US/docs/Web/API/Web_Serial_API) (HTTPS or localhost). For USB from another PC, put the UI behind Nginx Proxy Manager / SWAG with HTTPS.
+
+Do not port-forward this to the internet: there is no login. LAN access is enough.
 
 ## Scripts
 
