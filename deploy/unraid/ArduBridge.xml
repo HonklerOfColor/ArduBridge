@@ -25,4 +25,7 @@
   <Config Name="Timezone" Target="TZ" Default="Europe/Berlin" Mode="" Description="Container timezone" Type="Variable" Display="always" Required="false" Mask="false">Europe/Berlin</Config>
   <Config Name="Hostname" Target="HOSTNAME" Default="0.0.0.0" Mode="" Description="Bind address" Type="Variable" Display="advanced" Required="false" Mask="false">0.0.0.0</Config>
   <Config Name="Port" Target="PORT" Default="3000" Mode="" Description="Listen port inside the container" Type="Variable" Display="advanced" Required="false" Mask="false">3000</Config>
+  <Config Name="Debug" Target="ARDUBRIDGE_DEBUG" Default="1" Mode="" Description="Verbose container and request logs (1=on)" Type="Variable" Display="always" Required="false" Mask="false">1</Config>
+  <Config Name="Debug namespaces" Target="DEBUG" Default="next:*,ardubridge:*" Mode="" Description="Node debug namespaces" Type="Variable" Display="advanced" Required="false" Mask="false">next:*,ardubridge:*</Config>
+  <Config Name="Node options" Target="NODE_OPTIONS" Default="--trace-uncaught --trace-warnings" Mode="" Description="Node trace flags" Type="Variable" Display="advanced" Required="false" Mask="false">--trace-uncaught --trace-warnings</Config>
 </Container>
