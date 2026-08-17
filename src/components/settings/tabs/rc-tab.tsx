@@ -71,7 +71,7 @@ export function RcTab() {
       })
     }, 80)
     return () => window.clearInterval(timer)
-  }, [calibrating, rc.length])
+  }, [calibrating, rc])
 
   const startCalibration = () => {
     setCalibrating(true)

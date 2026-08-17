@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
@@ -23,14 +23,9 @@ function formatChangeValue(name: string, value: number): string {
 
 export function WriteParamsBar() {
   const connected = useConnectionStore((s) => s.status === "connected")
-  const drafts = useParamStore((s) => s.drafts)
-  const params = useParamStore((s) => s.params)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [writing, setWriting] = useState(false)
-  const pending = useMemo(
-    () => useParamStore.getState().pendingChanges(),
-    [drafts, params]
-  )
+  const pending = useParamStore((s) => s.pendingChanges())
 
   useEffect(() => {
     if (!confirmOpen) return

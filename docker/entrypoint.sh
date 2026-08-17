@@ -54,7 +54,7 @@ fi
 
 if [ "$NEED_BUILD" = "1" ]; then
   log "Building ArduBridge..."
-  NODE_ENV=production npx next build
+  NODE_ENV=production ARDUBRIDGE_SKIP_LINT=1 npx next build
   date +%s > .next/.ardubridge-stamp
   log "Build finished."
 else

@@ -50,10 +50,7 @@ export function ParametersView() {
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [writing, setWriting] = useState(false)
-  const pending = useMemo(
-    () => useParamStore.getState().pendingChanges(),
-    [drafts, params]
-  )
+  const pending = useParamStore((s) => s.pendingChanges())
   const loaded = Object.keys(params).length
   const progress =
     expectedCount > 0

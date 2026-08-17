@@ -58,7 +58,8 @@ export const useParamStore = create<ParamState>((set, get) => ({
       if (!current) return state
       if (sameParamValue(current.value, value)) {
         if (state.drafts[name] == null) return state
-        const { [name]: _removed, ...drafts } = state.drafts
+        const drafts = { ...state.drafts }
+        delete drafts[name]
         return { drafts }
       }
       return { drafts: { ...state.drafts, [name]: value } }
