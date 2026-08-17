@@ -133,6 +133,9 @@ src/
     mission/          Geometry, survey, sim, WPL, WPNAV sync
     serial/           Web Serial manager + baud probe
     stores/           Zustand: connection, telemetry, params, mission
+docker/               Unraid container entrypoint
+deploy/unraid/        Unraid Docker template
+scripts/sync-unraid.sh
 ```
 
 ```mermaid
@@ -151,6 +154,33 @@ flowchart LR
 
 ---
 
+## Unraid Docker
+
+ArduBridge can run as an Unraid container, same idea as BitgetBotMonitor: the live copy lives in appdata, and every local change is copied there.
+
+| Where | Path |
+| --- | --- |
+| Mac (mounted share) | `/Volumes/appdata/ArduBridge` |
+| Unraid host | `/mnt/user/appdata/ArduBridge` |
+
+```bash
+npm run sync:unraid          # copy current files to appdata
+npm run unraid:watch         # keep copying while you edit
+```
+
+Git `post-commit` / `post-merge` hooks do the same copy (`npm install` sets `core.hooksPath`). Cursor agents run the sync after file changes.
+
+On Unraid, from the appdata folder:
+
+```bash
+cd /mnt/user/appdata/ArduBridge
+docker compose up -d --build
+```
+
+Or add the template `deploy/unraid/ArduBridge.xml` in Docker. The container bind-mounts that folder as `/app`, installs dependencies, and rebuilds only when source is newer. Restart **ArduBridge** after a sync so a new build can run.
+
+Open `http://TOWER:3000`. Web Serial only works in a [secure context](https://developer.mozilla.org/en-US/docs/Web/API/Web_Serial_API) (HTTPS or localhost). For USB from another PC, put the UI behind Nginx Proxy Manager / SWAG with HTTPS.
+
 ## Scripts
 
 | Command | Purpose |
@@ -159,6 +189,8 @@ flowchart LR
 | `npm run build` | Production build |
 | `npm run start` | Serve the production build |
 | `npm run lint` | ESLint |
+| `npm run sync:unraid` | Copy the repo to Unraid appdata |
+| `npm run unraid:watch` | Sync to appdata whenever files change |
 
 Parameter docs can be rebuilt from the official ArduPilot Copter/Plane metadata:
 
@@ -184,6 +216,7 @@ node scripts/build-param-docs.mjs
 - [x] Serial link, telemetry dashboard, 3D vehicle
 - [x] Parameter editor and setup tabs
 - [x] Mission planner (2D / 3D, survey, POIs, WPNAV sync)
+- [x] Unraid Docker container + appdata sync
 - [ ] Firmware flash from the browser
 - [ ] DataFlash log download and replay
 

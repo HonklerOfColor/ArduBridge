@@ -1,0 +1,14 @@
+---
+description: Sync ArduBridge to the Unraid appdata copy after every change
+alwaysApply: true
+---
+
+After any file change in this repo, run `npm run sync:unraid` (or `bash scripts/sync-unraid.sh`).
+
+That mirrors the project to `/Volumes/appdata/ArduBridge` on the Mac (Unraid `appdata` share) or `/mnt/user/appdata/ArduBridge` on the Unraid host — same pattern as BitgetBotMonitor.
+
+Do not skip the sync when the share is mounted. If the share is missing, the script exits 0 and prints a hint; continue the rest of the work.
+
+Do not sync `node_modules`, `.next`, or `.git`. Those stay on Unraid for the Docker build.
+
+After a source change that should go live, remind the user to restart the `ArduBridge` container on Unraid (it rebuilds only when source is newer).

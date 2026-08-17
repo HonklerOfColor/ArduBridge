@@ -6,7 +6,10 @@
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "prepare": "git config core.hooksPath scripts/git-hooks || true",
+    "sync:unraid": "bash scripts/sync-unraid.sh",
+    "unraid:watch": "bash scripts/watch-unraid.sh"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
