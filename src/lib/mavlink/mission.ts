@@ -42,6 +42,10 @@ function f32(p: Uint8Array, o: number): number {
   return new DataView(p.buffer, p.byteOffset + o, 4).getFloat32(0, true)
 }
 
+function finiteOrZero(value: number | null | undefined): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0
+}
+
 export function packMissionRequestList(targetSystem = 1): Uint8Array {
   return packMavlink2(43, Uint8Array.of(targetSystem, 0, 0))
 }
@@ -232,13 +236,13 @@ export function toRawItems(items: MissionItem[], pois: MissionPoi[] = []): RawMi
       command: item.command,
       frame: item.frame,
       autocontinue: item.autocontinue ? 1 : 0,
-      param1: Number.isFinite(item.p1) ? item.p1 : 0,
-      param2: Number.isFinite(item.p2) ? item.p2 : 0,
-      param3: Number.isFinite(item.p3) ? item.p3 : 0,
-      param4: Number.isFinite(item.p4) ? item.p4 : 0,
-      x: Math.round((Number.isFinite(item.lat) ? item.lat : 0) * 1e7),
-      y: Math.round((Number.isFinite(item.lon) ? item.lon : 0) * 1e7),
-      z: Number.isFinite(item.alt) ? item.alt : 0,
+      param1: finiteOrZero(item.p1),
+      param2: finiteOrZero(item.p2),
+      param3: finiteOrZero(item.p3),
+      param4: finiteOrZero(item.p4),
+      x: Math.round(finiteOrZero(item.lat) * 1e7),
+      y: Math.round(finiteOrZero(item.lon) * 1e7),
+      z: finiteOrZero(item.alt),
     })
   }
   return raw.map((item, seq) => ({
