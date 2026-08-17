@@ -63,6 +63,15 @@ export function packMissionClearAll(targetSystem = 1): Uint8Array {
   return packMavlink2(45, Uint8Array.of(targetSystem, 0, 0))
 }
 
+export function packMissionRequest(seq: number, targetSystem = 1): Uint8Array {
+  const payload = new Uint8Array(5)
+  payload.set(u16le(seq), 0)
+  payload[2] = targetSystem
+  payload[3] = 0
+  payload[4] = 0
+  return packMavlink2(40, payload)
+}
+
 export function packMissionRequestInt(seq: number, targetSystem = 1): Uint8Array {
   const payload = new Uint8Array(5)
   payload.set(u16le(seq), 0)
