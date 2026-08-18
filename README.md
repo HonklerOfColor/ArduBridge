@@ -185,6 +185,18 @@ Debug logs are on (`ARDUBRIDGE_DEBUG=1`): Unraid Docker → ArduBridge → Logs,
 
 Do not port-forward this to the internet: there is no login. LAN access is enough.
 
+### SITL (simulated copter)
+
+`docker compose up -d` also starts **ArduBridge-SITL** (ArduCopter quad, MAVLink TCP `192.168.1.1:5760`). In Connect, click **SITL** — no USB, no Web Serial.
+
+On the Mac, either use Unraid’s SITL (`SITL_HOST=192.168.1.1 npm run dev`) or run a local instance:
+
+```bash
+npm run sitl
+```
+
+Apple Silicon uses the amd64 image via QEMU (slower). Prefer the Unraid SITL.
+
 ## Scripts
 
 | Command | Purpose |
@@ -195,6 +207,7 @@ Do not port-forward this to the internet: there is no login. LAN access is enoug
 | `npm run lint` | ESLint |
 | `npm run sync:unraid` | Copy the repo to Unraid appdata |
 | `npm run unraid:watch` | Sync to appdata whenever files change |
+| `npm run sitl` | Local ArduCopter SITL (Docker, TCP 5760) |
 
 Parameter docs can be rebuilt from the official ArduPilot Copter/Plane metadata:
 
@@ -221,6 +234,7 @@ node scripts/build-param-docs.mjs
 - [x] Parameter editor and setup tabs
 - [x] Mission planner (2D / 3D, survey, POIs, WPNAV sync)
 - [x] Unraid Docker container + appdata sync
+- [x] SITL ArduCopter (TCP 5760 + Connect → SITL)
 - [ ] Firmware flash from the browser
 - [ ] DataFlash log download and replay
 

@@ -23,11 +23,15 @@ type DataListener = (chunk: Uint8Array) => void
 type WriteListener = (bytes: number) => void
 type DisconnectListener = () => void
 
+type LinkKind = "serial" | "sitl" | null
+
 class SerialManager {
   private port: SerialPort | null = null
   private reader: ReadableStreamDefaultReader<Uint8Array> | null = null
   private writer: WritableStreamDefaultWriter<Uint8Array> | null = null
   private readLoopActive = false
+  private link: LinkKind = null
+  private sitlAbort: AbortController | null = null
   private dataListeners = new Set<DataListener>()
   private writeListeners = new Set<WriteListener>()
   private disconnectListeners = new Set<DisconnectListener>()
@@ -142,18 +146,54 @@ class SerialManager {
   }
 
   async connect(port: SerialPort, baudRate: number): Promise<void> {
-    if (this.port) {
+    if (this.port || this.link === "sitl") {
       await this.disconnect()
     }
 
     await port.open({ baudRate })
+    this.link = "serial"
     this.port = port
     this.writer = port.writable?.getWriter() ?? null
     this.attachDisconnectListener()
     void this.startReadLoop()
   }
 
+  async connectSitl(): Promise<void> {
+    if (this.port || this.link === "sitl") {
+      await this.disconnect()
+    }
+
+    const status = await fetch("/api/sitl/status")
+    if (!status.ok) {
+      const body = (await status.json().catch(() => null)) as { error?: string } | null
+      throw new Error(
+        body?.error ??
+          "SITL is not reachable. Start the simulator (docker compose sitl or npm run sitl)."
+      )
+    }
+
+    this.sitlAbort = new AbortController()
+    const stream = await fetch("/api/sitl/stream", { signal: this.sitlAbort.signal })
+    if (!stream.ok || !stream.body) {
+      this.sitlAbort.abort()
+      this.sitlAbort = null
+      throw new Error("SITL telemetry stream failed.")
+    }
+
+    this.link = "sitl"
+    this.readLoopActive = true
+    void this.startSitlReadLoop(stream.body.getReader())
+  }
+
   async write(data: Uint8Array): Promise<void> {
+    if (this.link === "sitl") {
+      const response = await fetch("/api/sitl/tx", { method: "POST", body: data })
+      if (!response.ok) {
+        throw new Error("SITL is not writable.")
+      }
+      this.writeListeners.forEach((listener) => listener(data.byteLength))
+      return
+    }
     if (!this.writer) {
       throw new Error("Serial port is not writable.")
     }
@@ -163,6 +203,9 @@ class SerialManager {
 
   async disconnect(): Promise<void> {
     this.readLoopActive = false
+    this.sitlAbort?.abort()
+    this.sitlAbort = null
+    this.link = null
     this.detachDisconnectListener()
 
     try {
@@ -191,6 +234,32 @@ class SerialManager {
     }
 
     this.port = null
+  }
+
+  private async startSitlReadLoop(
+    reader: ReadableStreamDefaultReader<Uint8Array>
+  ): Promise<void> {
+    try {
+      while (this.readLoopActive) {
+        const { value, done } = await reader.read()
+        if (done) break
+        if (value && value.byteLength > 0) {
+          this.dataListeners.forEach((listener) => listener(value))
+        }
+      }
+    } catch {
+      // aborted or stream closed
+    } finally {
+      try {
+        reader.releaseLock()
+      } catch {
+        // ignore
+      }
+      if (this.link === "sitl") {
+        this.link = null
+        this.disconnectListeners.forEach((listener) => listener())
+      }
+    }
   }
 
   private async startReadLoop(): Promise<void> {

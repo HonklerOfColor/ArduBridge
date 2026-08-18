@@ -15,6 +15,10 @@ services:
       ARDUBRIDGE_DEBUG: "1"
       DEBUG: "next:*,ardubridge:*"
       NODE_OPTIONS: "--trace-uncaught --trace-warnings"
+      SITL_HOST: sitl
+      SITL_PORT: "5760"
+    depends_on:
+      - sitl
     logging:
       driver: json-file
       options:
@@ -37,3 +41,20 @@ services:
       timeout: 5s
       retries: 8
       start_period: 600s
+
+  sitl:
+    image: radarku/ardupilot-sitl
+    platform: linux/amd64
+    container_name: ArduBridge-SITL
+    restart: unless-stopped
+    tty: true
+    environment:
+      VEHICLE: arducopter
+      MODEL: quad
+      LAT: "48.137154"
+      LON: "11.576124"
+      ALT: "520"
+      DIR: "0"
+      SPEEDUP: "1"
+    ports:
+      - "192.168.1.1:5760:5760"
