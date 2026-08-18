@@ -43,7 +43,7 @@ export type MissionPoi = {
   alt: number
 }
 
-export type LatLon = { lat: number; lon: number }
+export type LatLon = { lat: number; lon: number; alt?: number }
 
 export type MissionSettings = {
   cruiseSpeed: number

@@ -133,6 +133,9 @@ src/
     mission/          Geometry, survey, sim, WPL, WPNAV sync
     serial/           Web Serial manager + baud probe
     stores/           Zustand: connection, telemetry, params, mission
+docker/               Unraid container entrypoint
+deploy/unraid/        Unraid Docker template
+scripts/sync-unraid.sh
 ```
 
 ```mermaid
@@ -151,6 +154,49 @@ flowchart LR
 
 ---
 
+## Unraid Docker
+
+ArduBridge can run as an Unraid container, same idea as BitgetBotMonitor: the live copy lives in appdata, and every local change is copied there.
+
+| Where | Path |
+| --- | --- |
+| Mac (mounted share) | `/Volumes/appdata/ArduBridge` |
+| Unraid host | `/mnt/user/appdata/ArduBridge` |
+
+```bash
+npm run sync:unraid          # copy current files to appdata
+npm run unraid:watch         # keep copying while you edit
+```
+
+Git `post-commit` / `post-merge` hooks do the same copy (`npm install` sets `core.hooksPath`). Cursor agents run the sync after file changes.
+
+On Unraid, from the appdata folder:
+
+```bash
+cd /mnt/user/appdata/ArduBridge
+docker compose up -d --build
+```
+
+Or add the template `deploy/unraid/ArduBridge.xml` in Docker. The container bind-mounts that folder as `/app`, installs dependencies, and rebuilds only when source is newer. Restart **ArduBridge** after a sync so a new build can run.
+
+The UI is published on the Unraid LAN address **`http://192.168.1.1:3000`** (other devices on the network can open that URL).
+
+Debug logs are on (`ARDUBRIDGE_DEBUG=1`): Unraid Docker → ArduBridge → Logs, or `docker logs -f ArduBridge`. Set the variable to `0` to quiet them. Web Serial only works in a [secure context](https://developer.mozilla.org/en-US/docs/Web/API/Web_Serial_API) (HTTPS or localhost). For USB from another PC, put the UI behind Nginx Proxy Manager / SWAG with HTTPS.
+
+Do not port-forward this to the internet: there is no login. LAN access is enough.
+
+### SITL (simulated copter)
+
+`docker compose up -d` also starts **ArduBridge-SITL** (ArduCopter quad, MAVLink TCP `192.168.1.1:5760`). In Connect, click **SITL** — no USB, no Web Serial.
+
+On the Mac, either use Unraid’s SITL (`SITL_HOST=192.168.1.1 npm run dev`) or run a local instance:
+
+```bash
+npm run sitl
+```
+
+Apple Silicon uses the amd64 image via QEMU (slower). Prefer the Unraid SITL.
+
 ## Scripts
 
 | Command | Purpose |
@@ -159,6 +205,9 @@ flowchart LR
 | `npm run build` | Production build |
 | `npm run start` | Serve the production build |
 | `npm run lint` | ESLint |
+| `npm run sync:unraid` | Copy the repo to Unraid appdata |
+| `npm run unraid:watch` | Sync to appdata whenever files change |
+| `npm run sitl` | Local ArduCopter SITL (Docker, TCP 5760) |
 
 Parameter docs can be rebuilt from the official ArduPilot Copter/Plane metadata:
 
@@ -184,6 +233,8 @@ node scripts/build-param-docs.mjs
 - [x] Serial link, telemetry dashboard, 3D vehicle
 - [x] Parameter editor and setup tabs
 - [x] Mission planner (2D / 3D, survey, POIs, WPNAV sync)
+- [x] Unraid Docker container + appdata sync
+- [x] SITL ArduCopter (TCP 5760 + Connect → SITL)
 - [ ] Firmware flash from the browser
 - [ ] DataFlash log download and replay
 

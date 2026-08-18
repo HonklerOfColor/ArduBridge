@@ -1,7 +1,7 @@
 "use client"
 
 import type { MouseEvent } from "react"
-import { Loader2, Plug, Unplug } from "lucide-react"
+import { Loader2, Plane, Plug, Unplug } from "lucide-react"
 import { toast } from "sonner"
 import { AUTO_BAUD, BAUDRATES } from "@/lib/constants"
 import { webSerialHint } from "@/lib/serial/manager"
@@ -20,6 +20,7 @@ export function ConnectionControls({
   const baudRate = useConnectionStore((s) => s.baudRate)
   const setBaudRate = useConnectionStore((s) => s.setBaudRate)
   const connectWithPort = useConnectionStore((s) => s.connectWithPort)
+  const connectSitl = useConnectionStore((s) => s.connectSitl)
   const disconnect = useConnectionStore((s) => s.disconnect)
 
   const paramStatus = useParamStore((s) => s.status)
@@ -131,6 +132,25 @@ export function ConnectionControls({
             <Plug className="size-3.5" />
           )}
           {connecting ? "Connecting" : "Connect"}
+        </button>
+      )}
+
+      {!connected && (
+        <button
+          type="button"
+          onClick={() => void connectSitl()}
+          disabled={connecting}
+          className={cn(
+            "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 text-sm font-medium text-sky-200 outline-none hover:bg-sky-500/25 focus-visible:ring-3 focus-visible:ring-sky-400/40 disabled:opacity-50",
+            compact && "h-7 text-[0.8rem]"
+          )}
+        >
+          {connecting ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <Plane className="size-3.5" />
+          )}
+          SITL
         </button>
       )}
     </div>

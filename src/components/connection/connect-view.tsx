@@ -70,9 +70,9 @@ export function ConnectView() {
           Connect your flight controller
         </h1>
         <p className="max-w-2xl text-sm text-muted-foreground md:text-[15px]">
-          Pair ArduBridge with an ArduPlane board over USB. Choose a baud rate,
-          grant serial access, and the live dashboard will take over as soon as
-          MAVLink frames arrive.
+          Pair ArduBridge with an ArduPilot board over USB, or click{" "}
+          <span className="font-medium text-foreground">SITL</span> to talk to a
+          simulated ArduCopter (no flight controller required).
         </p>
       </div>
 

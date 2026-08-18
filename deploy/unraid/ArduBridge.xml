@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>ArduBridge</Name>
+  <Repository>ardubridge:latest</Repository>
+  <Registry/>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/HonklerOfColor/ArduBridge</Support>
+  <Project>https://github.com/HonklerOfColor/ArduBridge</Project>
+  <Overview>Browser-based ArduPilot ground station. Serve the UI from Unraid; USB/Web Serial still happens in Chrome or Edge on the client. After local edits, sync to /mnt/user/appdata/ArduBridge (Mac: /Volumes/appdata/ArduBridge) and restart this container.</Overview>
+  <Category>Tools:Network:Other:Status:Stable</Category>
+  <WebUI>http://192.168.1.1:3000/</WebUI>
+  <TemplateURL/>
+  <Icon>https://raw.githubusercontent.com/HonklerOfColor/ArduBridge/main/public/favicon.svg</Icon>
+  <ExtraParams/>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires>Build once on Unraid: cd /mnt/user/appdata/ArduBridge &amp;&amp; docker build -t ardubridge:latest .</Requires>
+  <Config Name="Web UI" Target="3000" Default="192.168.1.1:3000" Mode="tcp" Description="Publish on Unraid LAN IP 192.168.1.1" Type="Port" Display="always" Required="true" Mask="false">192.168.1.1:3000</Config>
+  <Config Name="Appdata" Target="/app" Default="/mnt/user/appdata/ArduBridge" Mode="rw" Description="Project copy. Sync from the Mac repo after every change." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/ArduBridge</Config>
+  <Config Name="Timezone" Target="TZ" Default="Europe/Berlin" Mode="" Description="Container timezone" Type="Variable" Display="always" Required="false" Mask="false">Europe/Berlin</Config>
+  <Config Name="Hostname" Target="HOSTNAME" Default="0.0.0.0" Mode="" Description="Bind address" Type="Variable" Display="advanced" Required="false" Mask="false">0.0.0.0</Config>
+  <Config Name="Port" Target="PORT" Default="3000" Mode="" Description="Listen port inside the container" Type="Variable" Display="advanced" Required="false" Mask="false">3000</Config>
+  <Config Name="Debug" Target="ARDUBRIDGE_DEBUG" Default="1" Mode="" Description="Verbose container and request logs (1=on)" Type="Variable" Display="always" Required="false" Mask="false">1</Config>
+  <Config Name="Debug namespaces" Target="DEBUG" Default="next:*,ardubridge:*" Mode="" Description="Node debug namespaces" Type="Variable" Display="advanced" Required="false" Mask="false">next:*,ardubridge:*</Config>
+  <Config Name="Node options" Target="NODE_OPTIONS" Default="--trace-uncaught --trace-warnings" Mode="" Description="Node trace flags" Type="Variable" Display="advanced" Required="false" Mask="false">--trace-uncaught --trace-warnings</Config>
+</Container>

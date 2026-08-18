@@ -255,13 +255,14 @@ function VehicleFollow({ wrapRef }: { wrapRef: RefObject<HTMLDivElement | null> 
     })
     const unsubTelem = useTelemetryStore.subscribe(apply)
     const unsubSim = useSimStore.subscribe(apply)
+    const wrap = wrapRef.current
     return () => {
       map.off("zoomstart", onZoomStart)
       map.off("zoomend", onZoomEnd)
       unsubFollow()
       unsubTelem()
       unsubSim()
-      if (wrapRef.current) wrapRef.current.style.transform = ""
+      if (wrap) wrap.style.transform = ""
       if (!map.dragging.enabled()) map.dragging.enable()
     }
   }, [map, wrapRef])

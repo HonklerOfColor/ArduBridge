@@ -6,7 +6,11 @@
     "dev": "next dev --turbopack",
     "build": "next build --turbopack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "prepare": "git config core.hooksPath scripts/git-hooks || true",
+    "sync:unraid": "bash scripts/sync-unraid.sh",
+    "unraid:watch": "bash scripts/watch-unraid.sh",
+    "sitl": "docker run --rm --name ArduBridge-SITL --platform linux/amd64 -p 5760:5760 -e VEHICLE=arducopter -e MODEL=quad -e LAT=48.137154 -e LON=11.576124 -e ALT=520 radarku/ardupilot-sitl"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

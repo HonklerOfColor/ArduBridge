@@ -68,7 +68,7 @@ export function ParamControl({
     if (value == null) return
     setText(formatParamValue(value))
     if (matchParamOption(value, list)) setForceCustom(false)
-  }, [value, name])
+  }, [value, name, list])
 
   const labelClass = compact
     ? "w-9 shrink-0 text-[11px] text-white/55"

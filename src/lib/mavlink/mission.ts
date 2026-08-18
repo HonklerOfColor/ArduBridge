@@ -42,39 +42,75 @@ function f32(p: Uint8Array, o: number): number {
   return new DataView(p.buffer, p.byteOffset + o, 4).getFloat32(0, true)
 }
 
-export function packMissionRequestList(targetSystem = 1): Uint8Array {
-  return packMavlink2(43, Uint8Array.of(targetSystem, 0, 0))
+function finiteOrZero(value: number | null | undefined): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0
 }
 
-export function packMissionCount(count: number, targetSystem = 1): Uint8Array {
+export function packMissionRequestList(
+  targetSystem = 1,
+  targetComponent = 0
+): Uint8Array {
+  return packMavlink2(43, Uint8Array.of(targetSystem, targetComponent, 0))
+}
+
+export function packMissionCount(
+  count: number,
+  targetSystem = 1,
+  targetComponent = 0
+): Uint8Array {
   const payload = new Uint8Array(5)
   payload.set(u16le(count), 0)
   payload[2] = targetSystem
-  payload[3] = 0
+  payload[3] = targetComponent
   payload[4] = 0
   return packMavlink2(44, payload)
 }
 
-export function packMissionClearAll(targetSystem = 1): Uint8Array {
-  return packMavlink2(45, Uint8Array.of(targetSystem, 0, 0))
+export function packMissionClearAll(
+  targetSystem = 1,
+  targetComponent = 0
+): Uint8Array {
+  return packMavlink2(45, Uint8Array.of(targetSystem, targetComponent, 0))
 }
 
-export function packMissionRequestInt(seq: number, targetSystem = 1): Uint8Array {
+export function packMissionRequest(
+  seq: number,
+  targetSystem = 1,
+  targetComponent = 0
+): Uint8Array {
   const payload = new Uint8Array(5)
   payload.set(u16le(seq), 0)
   payload[2] = targetSystem
-  payload[3] = 0
+  payload[3] = targetComponent
+  payload[4] = 0
+  return packMavlink2(40, payload)
+}
+
+export function packMissionRequestInt(
+  seq: number,
+  targetSystem = 1,
+  targetComponent = 0
+): Uint8Array {
+  const payload = new Uint8Array(5)
+  payload.set(u16le(seq), 0)
+  payload[2] = targetSystem
+  payload[3] = targetComponent
   payload[4] = 0
   return packMavlink2(51, payload)
 }
 
-export function packMissionAck(type = 0, targetSystem = 1): Uint8Array {
-  return packMavlink2(47, Uint8Array.of(targetSystem, 0, type, 0))
+export function packMissionAck(
+  type = 0,
+  targetSystem = 1,
+  targetComponent = 0
+): Uint8Array {
+  return packMavlink2(47, Uint8Array.of(targetSystem, targetComponent, type, 0))
 }
 
 export function packMissionItemInt(
   item: RawMissionItem,
-  targetSystem = 1
+  targetSystem = 1,
+  targetComponent = 0
 ): Uint8Array {
   const payload = new Uint8Array(38)
   payload.set(f32le(item.param1), 0)
@@ -87,7 +123,7 @@ export function packMissionItemInt(
   payload.set(u16le(item.seq), 28)
   payload.set(u16le(item.command), 30)
   payload[32] = targetSystem
-  payload[33] = 0
+  payload[33] = targetComponent
   payload[34] = item.frame
   payload[35] = item.current
   payload[36] = item.autocontinue
@@ -98,7 +134,8 @@ export function packMissionItemInt(
 /** MISSION_ITEM (float lat/lon) — reply when the FC requested msgid 40. */
 export function packMissionItem(
   item: RawMissionItem,
-  targetSystem = 1
+  targetSystem = 1,
+  targetComponent = 0
 ): Uint8Array {
   const payload = new Uint8Array(38)
   payload.set(f32le(item.param1), 0)
@@ -111,7 +148,7 @@ export function packMissionItem(
   payload.set(u16le(item.seq), 28)
   payload.set(u16le(item.command), 30)
   payload[32] = targetSystem
-  payload[33] = 0
+  payload[33] = targetComponent
   payload[34] = item.frame
   payload[35] = item.current
   payload[36] = item.autocontinue
@@ -232,13 +269,13 @@ export function toRawItems(items: MissionItem[], pois: MissionPoi[] = []): RawMi
       command: item.command,
       frame: item.frame,
       autocontinue: item.autocontinue ? 1 : 0,
-      param1: Number.isFinite(item.p1) ? item.p1 : 0,
-      param2: Number.isFinite(item.p2) ? item.p2 : 0,
-      param3: Number.isFinite(item.p3) ? item.p3 : 0,
-      param4: Number.isFinite(item.p4) ? item.p4 : 0,
-      x: Math.round((Number.isFinite(item.lat) ? item.lat : 0) * 1e7),
-      y: Math.round((Number.isFinite(item.lon) ? item.lon : 0) * 1e7),
-      z: Number.isFinite(item.alt) ? item.alt : 0,
+      param1: finiteOrZero(item.p1),
+      param2: finiteOrZero(item.p2),
+      param3: finiteOrZero(item.p3),
+      param4: finiteOrZero(item.p4),
+      x: Math.round(finiteOrZero(item.lat) * 1e7),
+      y: Math.round(finiteOrZero(item.lon) * 1e7),
+      z: finiteOrZero(item.alt),
     })
   }
   return raw.map((item, seq) => ({

@@ -144,7 +144,7 @@ function isFlyThrough(kind: MissionItem["kind"]) {
 }
 
 function isApproach(kind: MissionItem["kind"]) {
-  return isFlyThrough(kind) || kind === "home" || kind === "takeoff"
+  return isFlyThrough(kind)
 }
 
 /** Circular fillet matching ArduCopter S-curve / WPNAV_RADIUS cornering. */

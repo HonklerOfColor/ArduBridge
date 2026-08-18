@@ -50,6 +50,7 @@ type ConnectionState = {
   refreshAuthorizedPorts: () => Promise<void>
   connectWithPort: (port: SerialPort) => Promise<void>
   connectAuthorized: (index: number) => Promise<void>
+  connectSitl: () => Promise<void>
   disconnect: () => Promise<void>
 }
 
@@ -176,6 +177,35 @@ export const useConnectionStore = create<ConnectionState>((set, get) => ({
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Could not open the serial port."
+      set({ status: "disconnected", error: message })
+      toast.error(message)
+    }
+  },
+
+  connectSitl: async () => {
+    set({ status: "connecting", error: null, detectedBaud: null })
+    try {
+      await serialManager.connectSitl()
+      bindManagerListeners(set)
+      useTelemetryStore.getState().stopDemo()
+      set({
+        status: "connected",
+        detectedBaud: null,
+        portLabel: "SITL ArduCopter",
+        bytesReceived: 0,
+        bytesSent: 0,
+        lastRxAt: null,
+        rxPreview: new Uint8Array(),
+        messagesDecoded: 0,
+        packetsSent: 0,
+        crcErrors: 0,
+        lostPackets: 0,
+      })
+      await startMavlinkSession()
+      toast.success("Connected to SITL ArduCopter")
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Could not connect to SITL."
       set({ status: "disconnected", error: message })
       toast.error(message)
     }

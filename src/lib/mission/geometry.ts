@@ -8,7 +8,10 @@ import {
 
 const EARTH_M = 6_371_000
 
-export function haversine(a: LatLon, b: LatLon): number {
+export function haversine(
+  a: LatLon & { alt?: number },
+  b: LatLon & { alt?: number }
+): number {
   const dLat = toRad(b.lat - a.lat)
   const dLon = toRad(b.lon - a.lon)
   const s =
